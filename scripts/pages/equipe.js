@@ -80,8 +80,16 @@
   /* ---- Données ------------------------------------------------------------------- */
 
   const employe = id => brouillon.users.find(u => u.id === id) || null;
-  const grade = u => brouillon.roles.find(r => r.id === u.roleId) ||
+  /* Le grade porté dans ce garage-ci. Quelqu'un des deux garages en a un de
+     chaque côté : c'est celui d'ici qu'on montre, qu'on trie et qu'on change.
+     Lire le grade principal à la place faisait croire qu'une promotion
+     n'avait pas pris — elle était enregistrée et les droits la suivaient,
+     seul l'écran restait sur l'ancien grade. D'où des montées répétées
+     jusqu'à sept fois pour la même personne. */
+  const gradeIdIci = u => MNStore.roleIdDe(u, ici());
+  const grade = u => brouillon.roles.find(r => r.id === gradeIdIci(u)) ||
     { id: "", name: "Sans grade", color: "#6a6280", perms: [], icon: "" };
+  const deuxGarages = u => MNStore.ateliersDe(u).length > 1;
 
   /* ---- Équipe d'aujourd'hui / archives ----------------------------------------
      Deux populations qui ne se mélangent pas : ceux qui travaillent ici, et
@@ -653,7 +661,9 @@
     /* « Actuel » se pose sur la ligne du grade réellement porté, pas
        forcément la plus récente : une promotion peut être enregistrée après
        coup avec une date antérieure. */
-    let iActuel = carriere.findIndex(h => h.roleId === u.roleId);
+    const deux = deuxGarages(u);
+    let iActuel = carriere.findIndex(h => h.roleId === r.id &&
+      (!deux || !h.atelier || h.atelier === ici()));
     if (iActuel === -1) iActuel = 0;
 
     z.innerHTML =
@@ -754,6 +764,9 @@
                   '<div><b>' + U.esc(h.roleName || h.roleId) + "</b>" +
                     (i === iActuel ? " " + U.etiquette("actuel", "action") : "") +
                     '<div class="frise__quand">' + U.esc(dateheure(h.at)) +
+                      /* Pour quelqu'un des deux garages, chaque ligne dit
+                         où elle vaut. */
+                      (deux && h.atelier ? " · " + U.esc(MNStore.nomAtelier(h.atelier)) : "") +
                       (h.by ? " · par " + U.esc(h.by) : "") +
                       (h.note ? " · " + U.esc(h.note) : "") + "</div>" +
                   "</div></li>";
@@ -1677,20 +1690,33 @@
   function promouvoir(u) {
     const actuel = grade(u);
     const auj = MNDuty.jourLocal();
+    const deux = deuxGarages(u);
+    const autre = deux ? MNStore.ateliersDe(u).filter(a => a !== ici())[0] : "";
+    const gradeAutre = autre
+      ? (brouillon.roles.find(x => x.id === MNStore.roleIdDe(u, autre)) || {}).name || ""
+      : "";
 
     const corps = document.createElement("div");
     corps.className = "pile";
     corps.innerHTML =
       '<p class="champ__aide">Grade actuel : <b style="color:' + U.esc(actuel.color) + '">' +
         U.esc(actuel.name) + "</b></p>" +
-      U.champ({ id: "p-role", label: "Nouveau grade", type: "liste", valeur: u.roleId,
+      U.champ({ id: "p-role", label: "Nouveau grade", type: "liste", valeur: gradeIdIci(u),
                 options: brouillon.roles.map(r => ({ valeur: r.id, nom: r.name })) }) +
       U.champ({ id: "p-date", label: "Date de la montée", type: "date", valeur: auj,
                 plafond: auj }) +
       U.champ({ id: "p-note", label: "Motif (facultatif)", max: 80,
                 repere: "Ex. promotion après formation remorquage" }) +
       '<p class="champ__aide">La date est celle du jour, mais tu peux la reculer si la ' +
-        "promotion a eu lieu avant d'être notée ici. L'ancien grade reste dans la carrière.</p>";
+        "promotion a eu lieu avant d'être notée ici. L'ancien grade reste dans la carrière.</p>" +
+      /* Une promotion vaut là où on la fait : le dire avant, plutôt que de
+         laisser découvrir après coup que l'autre garage n'a pas bougé. */
+      (deux
+        ? '<p class="champ__aide">' + U.esc(u.pseudo) + " travaille dans les deux garages. " +
+          "Ce changement vaut pour le <b>" + U.esc(MNStore.nomAtelier(ici())) + "</b> ; au " +
+          U.esc(MNStore.nomAtelier(autre)) + ", son grade " +
+          (gradeAutre ? "reste " + U.esc(gradeAutre) : "ne change pas") + ".</p>"
+        : "");
 
     U.modale({
       titre: "Changer le grade de " + u.pseudo, corps,
@@ -1699,7 +1725,7 @@
         { label: "Valider la montée", variante: "principal", icone: "etoile",
           onClick: async (fermer, k) => {
             const roleId = k.querySelector("#p-role").value;
-            if (roleId === u.roleId) return U.toast("C'est déjà son grade actuel", "info");
+            if (roleId === gradeIdIci(u)) return U.toast("C'est déjà son grade actuel", "info");
 
             /* On ne se retire pas soi-même la gestion de l'équipe. */
             if (u.id === moi.uid) {
@@ -1730,7 +1756,8 @@
 
             fermer();
             U.toast(u.pseudo + " passe " + (vers ? vers.name : roleId) +
-              " (au " + quand.toLocaleDateString("fr-FR") + ")" + suite(r), "ok");
+              (deux ? " au " + MNStore.nomAtelier(ici()) : "") +
+              " (le " + quand.toLocaleDateString("fr-FR") + ")" + suite(r), "ok");
           } }
       ]
     });

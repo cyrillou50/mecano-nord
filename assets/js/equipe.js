@@ -190,8 +190,16 @@
     renderCard();
   }
 
-  const roleOf = u => draft.roles.find(r => r.id === u.roleId) ||
+  /* Le grade porté dans ce garage-ci. Quelqu'un des deux garages en a un de
+     chaque côté : c'est celui d'ici qu'on montre, qu'on trie et qu'on change.
+     Lire le grade principal à la place faisait croire qu'une promotion
+     n'avait pas pris — elle était enregistrée et les droits la suivaient,
+     seul l'écran restait sur l'ancien grade. D'où des montées répétées
+     jusqu'à sept fois pour la même personne. */
+  const roleIdIci = u => MNStore.roleIdDe(u, ici());
+  const roleOf = u => draft.roles.find(r => r.id === roleIdIci(u)) ||
     { id: "", name: "Sans rôle", color: "#6a6280", perms: [] };
+  const deuxGarages = u => MNStore.ateliersDe(u).length > 1;
 
   /* ---- Congés en cours -------------------------------------------------------
      La page ne montre que l'absence du jour : les périodes à venir se
@@ -641,7 +649,9 @@
     /* « Actuel » se pose sur la ligne du grade réellement porté, pas
        forcément la plus récente : une promotion peut être enregistrée
        après coup avec une date antérieure. */
-    let nowIdx = hist.findIndex(h => h.roleId === u.roleId);
+    const deux = deuxGarages(u);
+    let nowIdx = hist.findIndex(h => h.roleId === r.id &&
+      (!deux || !h.atelier || h.atelier === ici()));
     if (nowIdx === -1) nowIdx = 0;
 
     pane.innerHTML =
@@ -757,6 +767,9 @@
                 "<b>" + esc(h.roleName || h.roleId) + "</b>" +
                 (i === nowIdx ? ' <span class="pill pill--outline">actuel</span>' : "") +
                 '<div class="tl__meta">' + fdatetime(h.at) +
+                  /* Pour quelqu'un des deux garages, chaque ligne dit où
+                     elle vaut. */
+                  (deux && h.atelier ? " · " + esc(MNStore.nomAtelier(h.atelier)) : "") +
                   (h.by ? " · par " + esc(h.by) : "") +
                   (h.note ? " · " + esc(h.note) : "") + "</div>" +
               "</div></li>";
@@ -1602,6 +1615,11 @@
 
   function promote(u) {
     const cur = roleOf(u);
+    const deux = deuxGarages(u);
+    const autre = deux ? MNStore.ateliersDe(u).filter(a => a !== ici())[0] : "";
+    const gradeAutre = autre
+      ? (draft.roles.find(x => x.id === MNStore.roleIdDe(u, autre)) || {}).name || ""
+      : "";
     const body = document.createElement("div");
     body.className = "editor";
     body.innerHTML =
@@ -1609,7 +1627,7 @@
         esc(cur.name) + "</span></p>" +
       '<div class="field"><label class="label" for="p-role">Nouveau grade</label>' +
         '<select class="select" id="p-role">' + draft.roles.map(r =>
-          '<option value="' + esc(r.id) + '"' + (r.id === u.roleId ? " selected" : "") + ">" +
+          '<option value="' + esc(r.id) + '"' + (r.id === roleIdIci(u) ? " selected" : "") + ">" +
           esc(r.name) + "</option>").join("") + "</select></div>" +
       '<div class="field"><label class="label" for="p-date">Date de la montée</label>' +
         '<input class="input" id="p-date" type="date" value="' + MNDuty.jourLocal() +
@@ -1617,7 +1635,15 @@
       '<div class="field"><label class="label" for="p-note">Motif (facultatif)</label>' +
         '<input class="input" id="p-note" maxlength="80" placeholder="Ex. promotion après formation remorquage"></div>' +
       '<p class="hint">La date est pré-remplie à aujourd\'hui, mais tu peux la reculer si la promotion ' +
-        "a eu lieu avant d'être enregistrée ici. L'ancien grade reste dans la carrière.</p>";
+        "a eu lieu avant d'être enregistrée ici. L'ancien grade reste dans la carrière.</p>" +
+      /* Une promotion vaut là où on la fait : le dire avant, plutôt que de
+         laisser découvrir après coup que l'autre garage n'a pas bougé. */
+      (deux
+        ? '<p class="hint">' + esc(u.pseudo) + " travaille dans les deux garages. " +
+          "Ce changement vaut pour le <b>" + esc(MNStore.nomAtelier(ici())) + "</b> ; au " +
+          esc(MNStore.nomAtelier(autre)) + ", son grade " +
+          (gradeAutre ? "reste " + esc(gradeAutre) : "ne change pas") + ".</p>"
+        : "");
 
     MNUI.modal({
       title: "Changer le grade de " + u.pseudo, body,
@@ -1627,7 +1653,7 @@
           label: "Valider la montée", variant: "btn--primary", icon: "tag",
           onClick: async close => {
             const roleId = body.querySelector("#p-role").value;
-            if (roleId === u.roleId) return MNUI.toast("C'est déjà son grade actuel", "info");
+            if (roleId === roleIdIci(u)) return MNUI.toast("C'est déjà son grade actuel", "info");
 
             /* On ne se retire pas soi-même la gestion de l'équipe. */
             if (u.id === me.uid) {
@@ -1657,7 +1683,8 @@
 
             close();
             MNUI.toast(u.pseudo + " passe " + (to ? to.name : roleId) +
-              " (au " + quand.toLocaleDateString("fr-FR") + ")" + suite(r), "ok");
+              (deux ? " au " + MNStore.nomAtelier(ici()) : "") +
+              " (le " + quand.toLocaleDateString("fr-FR") + ")" + suite(r), "ok");
           }
         }
       ]

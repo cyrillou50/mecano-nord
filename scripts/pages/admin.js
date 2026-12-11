@@ -1440,7 +1440,9 @@
   }
 
   function ligneUser(u) {
-    const role = brouillon.roles.find(r => r.id === u.roleId) ||
+    /* Le grade porté dans le garage regardé : quelqu'un des deux peut être
+       chef ici et apprenti là-bas. */
+    const role = brouillon.roles.find(r => r.id === MNStore.roleIdDe(u, ouSuisJe())) ||
       { name: "Sans rôle", color: "#6a6280", perms: [] };
     /* Le rang parmi ce qu'on voit, pas dans le tableau complet. */
     const vus = presents();
@@ -1584,9 +1586,11 @@
               });
             } else {
               u.pseudo = pseudo;
-              /* Un changement de grade laisse une trace dans sa carrière. */
+              /* Ce formulaire règle le grade principal ; un changement laisse
+                 une trace dans la carrière. Les grades par garage viennent
+                 juste après, de leurs propres menus. */
               if (roleId !== u.roleId) {
-                MNStore.recordPromotion(u, roleId, brouillon.roles, moi.pseudo, "");
+                MNStore.changerGradePrincipal(u, roleId, brouillon.roles, moi.pseudo, "");
               }
               u.active = cestMoi ? true : actif;
               u.ateliers = lireAteliers(k, "u-at", MNStore.ateliersDe(u));

@@ -1193,13 +1193,20 @@ window.MNStore = (function () {
       /* Historique des grades : on garde le nom du rôle au moment de la
          promotion, pour que la trace reste lisible même si le rôle est
          renommé ou supprimé plus tard. */
-      let history = (Array.isArray(u.history) ? u.history : []).map(h => ({
-        roleId: String(h.roleId || ""),
-        roleName: String(h.roleName || ""),
-        at: h.at || createdAt,
-        by: h.by ? String(h.by) : "",
-        note: h.note ? String(h.note) : ""
-      })).filter(h => h.roleName || h.roleId);
+      let history = (Array.isArray(u.history) ? u.history : []).map(h => {
+        const l = {
+          roleId: String(h.roleId || ""),
+          roleName: String(h.roleName || ""),
+          at: h.at || createdAt,
+          by: h.by ? String(h.by) : "",
+          note: h.note ? String(h.note) : ""
+        };
+        /* Le garage où la promotion a eu lieu, pour quelqu'un des deux. Le
+           serveur l'écrit ; le jeter ici laissait une carrière où « Chef
+           d'atelier » côtoie « Apprenti » sans dire lequel vaut où. */
+        if (TOUS_ATELIERS.indexOf(h.atelier) !== -1) l.atelier = h.atelier;
+        return l;
+      }).filter(h => h.roleName || h.roleId);
 
       if (!history.length) {
         const r = c.roles.find(x => x.id === roleId);
@@ -1394,18 +1401,46 @@ window.MNStore = (function () {
       user.roleId = newRoleId;
     }
 
-    user.history = (user.history || []).concat([{
+    noterCarriere(user, {
       roleId: newRoleId,
       roleName: r ? r.name : newRoleId,
       atelier: garage,
       at: at || new Date().toISOString(),
       by: byPseudo || "",
       note: note || ""
-    }]);
-    /* On garde l'ordre chronologique même si la date saisie est antérieure. */
+    });
+    return user;
+  }
+
+  /**
+   * Change le grade principal — celui que règle l'administration, et qui vaut
+   * dans les deux garages tant qu'aucun n'en fixe un autre.
+   *
+   * `recordPromotion` ne convient pas ici : pour quelqu'un des deux garages,
+   * il pose un grade « pour ce garage-ci » et laisse le principal tel quel.
+   * C'est juste depuis la fiche Équipe, où l'on promeut là où l'on est. Depuis
+   * l'administration, où l'on règle le principal, le changement était perdu
+   * sans un mot — et le formulaire effaçait ensuite le grade du garage.
+   */
+  function changerGradePrincipal(user, newRoleId, roles, byPseudo, note, at) {
+    const r = (roles || []).find(x => x.id === newRoleId);
+    user.roleId = newRoleId;
+    noterCarriere(user, {
+      roleId: newRoleId,
+      roleName: r ? r.name : newRoleId,
+      at: at || new Date().toISOString(),
+      by: byPseudo || "",
+      note: note || ""
+    });
+    return user;
+  }
+
+  /** Une ligne de carrière de plus, dans l'ordre chronologique même si la
+      date saisie est antérieure aux autres. */
+  function noterCarriere(user, ligne) {
+    user.history = (user.history || []).concat([ligne]);
     user.history.sort((a, b) => new Date(a.at) - new Date(b.at));
     user.history = user.history.slice(-40);
-    return user;
   }
 
   /* ---- Écriture des avertissements ------------------------------------------- */
@@ -1898,6 +1933,7 @@ window.MNStore = (function () {
 
   return {
     load, relire, normalize, slugify, uniqueId, clone, onChange, recordPromotion,
+    changerGradePrincipal,
     saveDraft, discardDraft, adopter, toJSON, download,
     catalog, published, depot, hasDraft, origin, settings, brand, api,
     roleById, roleOf, itemById, resourceById, categoryById,

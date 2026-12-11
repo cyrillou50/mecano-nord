@@ -1514,7 +1514,9 @@
   }
 
   function userRow(u, me) {
-    const role = draft.roles.find(r => r.id === u.roleId) ||
+    /* Le grade porté dans le garage regardé : quelqu'un des deux peut être
+       chef ici et apprenti là-bas. */
+    const role = draft.roles.find(r => r.id === MNStore.roleIdDe(u, ouSuisJe())) ||
       { name: "Sans rôle", color: "#6a6280", perms: [] };
     const perms = role.perms.indexOf("admin") !== -1 ? ["admin"] : role.perms;
     const tags = perms.length
@@ -1675,8 +1677,10 @@
               });
             } else {
               u.pseudo = pseudo;
-              /* Un changement de grade laisse une trace dans sa carrière. */
-              if (roleId !== u.roleId) MNStore.recordPromotion(u, roleId, draft.roles, me.pseudo, "");
+              /* Ce formulaire règle le grade principal ; un changement laisse
+                 une trace dans la carrière. Les grades par garage viennent
+                 juste après, de leurs propres menus. */
+              if (roleId !== u.roleId) MNStore.changerGradePrincipal(u, roleId, draft.roles, me.pseudo, "");
               u.active = isMe ? true : active;
               u.ateliers = lireAteliers(body, "u-at", MNStore.ateliersDe(u));
               u.masques = lireMasques(body, "u-m");
