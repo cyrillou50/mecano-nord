@@ -158,7 +158,7 @@
         "<b>Les contrats ne sont enregistrés que sur cet appareil.</b> " +
         "<span>Sans serveur configuré, ils vivent dans le catalogue, " +
         "et il faut le mettre en ligne pour que l'équipe les voie.</span></span>" +
-      (MNAuth.canAny("items", "users", "publish", "theme", "contracts", "admin")
+      (MNAuth.canAny("items", "users", "publish", "theme", "contracts_types", "admin")
         ? '<a class="btn btn--primary btn--sm" href="admin.html">' + svg("cloud") + "<span>Publier</span></a>"
         : "");
   }

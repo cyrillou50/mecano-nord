@@ -23,7 +23,7 @@
   /* ---- Démarrage ---------------------------------------------------------- */
 
   function init() {
-    if (!MNAuth.canAny("items", "users", "publish", "theme", "admin")) return denied();
+    if (!MNAuth.canAny("items", "users", "publish", "theme", "contracts_types", "admin")) return denied();
     draft = MNStore.clone(MNStore.catalog());
     tab = firstAllowedTab();
     MNPolices.charger()
@@ -53,7 +53,7 @@
     { id: "items",   name: "Objets",     icon: "box",      perm: "items", n: () => draft.items.length },
     { id: "cats",    name: "Catégories", icon: "layers",   perm: "items", n: () => draft.categories.length },
     { id: "res",     name: "Ressources", icon: "cube",     perm: "items", n: () => draft.resources.length },
-    { id: "ctypes",  name: "Types de contrat", icon: "file", perm: "contracts", n: () => (draft.contractTypes || []).length },
+    { id: "ctypes",  name: "Types de contrat", icon: "file", perm: "contracts_types", n: () => (draft.contractTypes || []).length },
     { id: "images",  name: "Images",     icon: "file",     perm: "items" },
     { id: "users",   name: "Employés",   icon: "users",    perm: "users", n: () => draft.users.length },
     { id: "roles",   name: "Rôles",      icon: "tag",      perm: "users", n: () => draft.roles.length },

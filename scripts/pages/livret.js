@@ -418,7 +418,7 @@
       "emotes.html": true,
       "blacklist.html": true,
       "livret.html": true,
-      "admin.html": V2Shell.peut("items", "users", "publish", "theme", "contracts", "admin")
+      "admin.html": V2Shell.peut("items", "users", "publish", "theme", "contracts_types", "admin")
     };
     return PAGES.filter(p => ouvert[p.href]);
   }

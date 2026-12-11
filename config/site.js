@@ -90,7 +90,7 @@ V2.NAV = [
     groupe: "Admin",
     entrees: [
       { id: "admin", nom: "Administration", href: "admin.html", icone: "reglages",
-        perm: ["items", "users", "publish", "theme", "contracts", "admin"] }
+        perm: ["items", "users", "publish", "theme", "contracts_types", "admin"] }
     ]
   }
 ];

@@ -31,7 +31,7 @@
       n: () => brouillon.categories.length },
     { id: "res",     nom: "Ressources",       icone: "ressource",  perm: "items",
       n: () => brouillon.resources.length },
-    { id: "ctypes",  nom: "Types de contrat", icone: "contrat",    perm: "contracts",
+    { id: "ctypes",  nom: "Types de contrat", icone: "contrat",    perm: "contracts_types",
       n: () => (brouillon.contractTypes || []).length },
     { id: "images",  nom: "Images",           icone: "recu",       perm: "items" },
     { id: "users",   nom: "Employés",         icone: "equipe",     perm: "users",
@@ -52,7 +52,7 @@
     titre: "Administration",
     pret: function (session, h) {
       hote = h; moi = session;
-      if (!V2Shell.peut("items", "users", "publish", "theme", "contracts", "admin")) {
+      if (!V2Shell.peut("items", "users", "publish", "theme", "contracts_types", "admin")) {
         return V2Shell.refuser(hote, "l'administration");
       }
       brouillon = MNStore.clone(MNStore.catalog());

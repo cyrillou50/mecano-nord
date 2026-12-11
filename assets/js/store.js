@@ -1182,6 +1182,27 @@ window.MNStore = (function () {
       c.roles = [{ id: "mecano", name: "Mécano", color: "#ff2bd1", perms: ["bt", "duty"] }];
     }
 
+    /* --- une seule fois : les types de contrat deviennent un droit à part ---
+       « Gérer les contrats » ouvrait aussi l'administration et ses types de
+       contrat. Les deux sont séparés : rédiger des contrats n'y donne plus
+       accès. Pour ne rien retirer à ceux qui y entraient déjà pour autre
+       chose — l'équipe, le catalogue, la mise en ligne, l'apparence — leurs
+       grades reçoivent le nouveau droit au passage. Seul celui qui n'y
+       entrait que par les contrats en sort, et c'est tout l'objet.
+
+       La version empêche de le refaire : une case décochée ensuite doit le
+       rester, et le site la recocherait à chaque chargement sans elle. */
+    if (c.version < 2) {
+      c.roles.forEach(r => {
+        const p = r.perms;
+        if (p.indexOf("contracts") !== -1 && p.indexOf("contracts_types") === -1 &&
+            ["users", "items", "publish", "theme"].some(k => p.indexOf(k) !== -1)) {
+          p.push("contracts_types");
+        }
+      });
+      c.version = 2;
+    }
+
     /* --- employés --- */
     const roleIds = c.roles.map(r => r.id);
     const seenU = [];
@@ -1213,6 +1234,28 @@ window.MNStore = (function () {
         history = [{ roleId, roleName: r ? r.name : roleId, at: createdAt, by: "", note: "Entrée dans l'entreprise" }];
       }
       history.sort((a, b) => new Date(a.at) - new Date(b.at));
+
+      /* La même promotion validée plusieurs fois de suite — même grade, même
+         garage, même auteur — n'en fait qu'une. Tant que la fiche montrait le
+         grade principal au lieu de celui du garage, on réessayait : jusqu'à
+         sept lignes « Garagiste » pour une seule montée. On garde la
+         première, qui est la date de la promotion ; un motif écrit seulement
+         sur une suivante n'est pas perdu.
+
+         Rien de vrai ne disparaît : le site refuse de promouvoir vers le
+         grade déjà porté, donc deux lignes identiques à la suite ne disent
+         jamais plus qu'une. Un autre garage ou un autre auteur, en revanche,
+         fait une ligne à part. */
+      history = history.reduce((garde, h) => {
+        const p = garde[garde.length - 1];
+        if (p && p.roleId === h.roleId && (p.atelier || "") === (h.atelier || "") &&
+            p.by === h.by) {
+          if (!p.note && h.note) p.note = h.note;
+          return garde;
+        }
+        garde.push(h);
+        return garde;
+      }, []);
 
       /* Avertissements : du plus récent au plus ancien, c'est l'ordre dans
          lequel on les lit. Un avertissement levé n'est pas supprimé — il

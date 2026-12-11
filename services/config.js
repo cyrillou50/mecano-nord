@@ -49,11 +49,14 @@ window.MN_PERMS = [
   { key: "items",     name: "Gérer le catalogue",  desc: "Créer / modifier objets, catégories, ressources et coûts." },
   { key: "vehicles",  name: "Gérer les véhicules", desc: "Modifier et supprimer les véhicules et leurs catégories. Tout le monde peut en proposer et les consulter." },
   { key: "vehicles_validate", name: "Valider les véhicules", desc: "Approuver ou refuser les véhicules proposés par l'équipe. Sans validation, une proposition n'apparaît pas dans le parc." },
-  /* Trois droits distincts sur les contrats : lire n'est pas écrire, et
-     supprimer un contrat signé n'est pas le corriger. */
+  /* Quatre droits distincts sur les contrats : lire n'est pas écrire,
+     supprimer un contrat signé n'est pas le corriger, et rédiger des contrats
+     n'est pas décider de ce qu'ils proposent. Les trois premiers vivent sur
+     la page Contrats ; le dernier seul ouvre l'administration. */
   { key: "contracts_view",   name: "Lire les contrats",  desc: "Consulter les contrats et les sortir en PDF. Lecture seule : aucune modification possible." },
-  { key: "contracts",        name: "Gérer les contrats", desc: "Créer et modifier les contrats, leurs lignes, prix et quantités. Inclut la lecture." },
+  { key: "contracts",        name: "Créer les contrats", desc: "Créer et modifier les contrats, leurs lignes, prix et quantités, depuis la page Contrats. Inclut la lecture. N'ouvre pas l'administration." },
   { key: "contracts_delete", name: "Supprimer un contrat", desc: "Retirer définitivement un contrat. À réserver : rien ne le récupère." },
+  { key: "contracts_types",  name: "Gérer les types de contrat", desc: "Créer et modifier les types de contrat et les objets que chacun propose. Se règle dans l'administration, que ce droit ouvre." },
   /* Le calendrier se lit sans droit particulier : savoir ce qui est prévu
      n'est pas une faveur. Y écrire, si. */
   { key: "calendar",  name: "Gérer le calendrier", desc: "Poser, modifier et supprimer des évènements. Tout le monde peut les consulter." },

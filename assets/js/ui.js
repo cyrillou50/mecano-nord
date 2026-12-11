@@ -313,7 +313,7 @@ window.MNUI = (function () {
       groupe: "Admin",
       entrees: [
         { id: "admin", nom: "Admin", href: "admin.html",
-          perm: ["items", "users", "publish", "theme", "contracts", "admin"] }
+          perm: ["items", "users", "publish", "theme", "contracts_types", "admin"] }
       ]
     }
   ];

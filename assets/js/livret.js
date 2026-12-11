@@ -261,7 +261,7 @@
       "emotes.html": true,
       "blacklist.html": true,
       "livret.html": true,
-      "admin.html": MNAuth.canAny("items", "users", "publish", "theme", "contracts", "admin")
+      "admin.html": MNAuth.canAny("items", "users", "publish", "theme", "contracts_types", "admin")
     };
     return PAGES.filter(p => ouvert[p.href]);
   }
